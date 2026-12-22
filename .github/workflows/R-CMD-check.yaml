@@ -45,18 +45,11 @@ jobs:
           log-directives: nix_installer=trace
           backtrace: full
 
-      # Nix store cache. Replaces magic-nix-cache-action, which wrote ~11k
-      # tiny entries (10 GB) and spent 3.7-10 min per run uploading them.
-      # default.nix is self-contained (imports only a pinned tarball), so it
-      # is the whole key. Only runs on main save (see the save step), so PRs
-      # do not add duplicate entries.
-      - name: Restore the Nix store cache
-        id: nix-cache
-        uses: nix-community/cache-nix-action/restore@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('default.nix') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-
-
+      # The Nix store comes from cachix (the "Setup Cachix" step below).
+      # cache-nix-action v7.0.2 was removed from this workflow because its
+      # DB merge fails on the current Nix schema (ValidPaths has 9 columns
+      # in its merge script, 10 in the installed Nix). Revisit re-adding it
+      # once upstream fixes it (check around early January 2027).
       # Pull-only: no authToken is passed, so nothing is pushed to cachix.
       - name: Setup Cachix (rstats-on-nix + johngavin)
         uses: cachix/cachix-action@ad2ddac53f961de1989924296a1f236fcfbaa4fc # v15
@@ -70,9 +63,3 @@ jobs:
       - name: Run testthat suite
         run: |
           nix-shell default.nix -A shell --run "Rscript -e 'devtools::test(stop_on_failure = TRUE)'"
-
-      - name: Save the Nix store cache
-        if: always() && github.ref == 'refs/heads/main' && steps.nix-cache.outputs.hit-primary-key != 'true'
-        uses: nix-community/cache-nix-action/save@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('default.nix') }}
