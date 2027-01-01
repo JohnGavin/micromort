@@ -18,7 +18,9 @@ project:
   render:
     - "*.qmd"
   post-render:
-    - /Users/johngavin/docs_gh/llm/.claude/scripts/quarto_post_render_contrast.sh
+    # Repo-local shim: runs the laptop-only llm contrast audit if present,
+    # exits 0 elsewhere (r-universe, CI). Path is relative to the project dir.
+    - ./post_render_contrast.sh
 
 format:
   html:
